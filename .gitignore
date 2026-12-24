@@ -1,0 +1,5 @@
+/build/
+/upload/
+__pycache__/
+/packages/
+/spappstore.json
