@@ -10,11 +10,19 @@ Doom (the shareware episode) as an app for Volvo Sensus head units: Windows CE 7
 
 ## Install
 
-**With [Homebrew](https://github.com/aaayd/SPAppstore):** **Doom** is in its app list, from [SPAppstore-Repo](https://github.com/aaayd/SPAppstore-Repo).
+**Already have [Homebrew](https://github.com/aaayd/SPAppstore)?** Install **Doom** from its app list. You do not need a USB stick.
 
-**With a USB stick:** `python build.py car <XX>` writes `build/car/Doom_v0.1.1.vbf`. Put it alone in the root of a FAT32 stick, and
-go on as with [Homebrew's VBF](https://github.com/aaayd/SPAppstore/blob/main/docs/car-install.md). It uses the same part number as
-Homebrew's VBF, so `<XX>` must be higher than the letters of either one you installed last, and the next one of either must be higher again.
+Otherwise, you need a USB stick formatted as **FAT32**.
+
+1. Download the `.vbf` file from the [latest release](../../releases/latest).
+2. Copy it to the **root** of the USB stick, not into a folder. Remove any other `.vbf` files from the stick.
+3. Plug the stick into the car.
+4. The car offers a **Gracenote** update. That is this app: install it.
+5. When it has finished installing, leave the USB stick in, lock the car and leave it for **4-5 minutes**.
+6. Unlock the car and turn it back on. Check that **Doom** is among your apps.
+7. Once you see it there, you can take out the USB stick.
+
+If the car says *"a newer version is installed"*, [build it yourself](#build) with higher letters.
 
 ## Play
 
@@ -39,6 +47,9 @@ Python 3.9 or later and `pip install ziglang`.
 python build.py repo        # packages/ and spappstore.json, for Homebrew
 python build.py car <XX>    # the VBF for a USB stick
 ```
+
+Replace `<XX>` with two capital letters. They must be higher than any you have installed before, or the car refuses the file. Homebrew's
+VBF counts too: both use the same part number. The released file has `CC`. The finished VBF is in `build/car/`.
 
 For an update raise `Version` and `VersionName` in `app.conf`. `--wad DOOM.WAD` builds with your own WAD; do not publish that.
 
