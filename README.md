@@ -31,17 +31,6 @@ It goes to full screen by itself a second after it opens. Made small, it stays s
 
 A saved game gets the name of its level. "Quit" goes to the title. There are sound effects but no music.
 
-## When it does not work
-
-With a USB stick plugged in, the app copies its log to it as `Doom-view.log`, every ten seconds for the first five minutes. What to look for:
-
-| Line | |
-|---|---|
-| `[screen] first picture drawn ... OpenGL error 0` | the picture works |
-| `[screen] no gl...`, `a shader does not compile` | it does not, and why |
-| `[sound] waveOutOpen: 0` | the unit accepted the sound output; another number is its error |
-| `[view] so far N pictures by the game, M drawn, T ms` | twice, 30 seconds apart, gives the speed: Doom makes 35 a second |
-
 ## Build
 
 Python 3.9 or later and `pip install ziglang`.
@@ -63,12 +52,6 @@ python tests/controls.py    # the touch controls, with several fingers
 ```
 
 Windows CE, Qt, OpenGL and the HMI are stand-ins in the first one.
-
-## Inside
-
-`engine/` is doomgeneric, unmodified. `src/`: `main.cpp` start-up, `shell.cpp` the unit's HMI, `game.c` the game's thread and keys, `screen.c`
-the picture (an OpenGL texture drawn in Qt's `afterRendering`), `sound.c` and `wave.c` sound, `libc.c` the C library. `qml/` the controls,
-`ihu/` compiler set-up.
 
 ## Licence
 
