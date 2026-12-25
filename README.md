@@ -6,7 +6,8 @@ Doom (the shareware episode) as an app for Volvo Sensus head units: Windows CE 7
 > [!CAUTION]
 > **Only play while parked.** Unofficial software can damage the head unit; you use this at your own risk.
 
-**State:** works on a car with IHU 3.2; other versions have not been tried.
+**For IHU 3.0 and 3.2.** It works on a car with 3.2. On a 3.0 nobody has tried it: from 0.1.2 on it is built for that processor too, and
+runs on an emulated one. On a 3.0 do not use anything older. Whether it runs on a 3.1 is not known.
 
 ## Install
 
@@ -49,7 +50,7 @@ python build.py car <XX>    # the VBF for a USB stick
 ```
 
 Replace `<XX>` with two capital letters. They must be higher than any you have installed before, or the car refuses the file. Homebrew's
-VBF counts too: both use the same part number. The released file has `CC`. The finished VBF is in `build/car/`.
+VBF counts too: both use the same part number. The released file has `CD`. The finished VBF is in `build/car/`.
 
 For an update raise `Version` and `VersionName` in `app.conf`. `--wad DOOM.WAD` builds with your own WAD; do not publish that.
 
@@ -58,7 +59,7 @@ For an update raise `Version` and `VersionName` in `app.conf`. `--wad DOOM.WAD` 
 ```sh
 pip install unicorn pillow PySide6_Essentials
 python build.py package
-python tests/emulate.py     # the real Doom.exe on an emulated ARM processor: title, new game, shoot, save, quit
+python tests/emulate.py     # the real Doom.exe on an emulated ARM processor, that of a 3.0 (CPU=A15: a 3.2): title, new game, shoot, save, quit
 python tests/controls.py    # the touch controls, with several fingers
 ```
 

@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 FLOAT_T = {"float", "GLfloat", "GLclampf", "EGLfloat"}
 
 
@@ -74,11 +75,13 @@ class Ihu:
         self.lib = os.path.join(out, "lib")
         os.makedirs(self.inc, exist_ok=True)
         os.makedirs(self.lib, exist_ok=True)
-        target = ["-target", "thumb-windows-msvc", "-mcpu=cortex_a15", "-nostdlib"]
+        # The IHU 3.0 has a Cortex-A9 (R-Car H1), the 3.2 a Cortex-A15 (H2). The A9 has no sdiv/udiv and no VFPv4: a program
+        # with one of those ends there with "invalid instruction". The A15 runs everything made for the A9.
+        target = ["-target", "thumb-windows-msvc", "-mcpu=cortex_a9", "-nostdlib"]
         self.cc = zig("cc") + target
         self.cxx = zig("c++") + target
         # zig's driver does not know -mno-movt, so it goes to clang directly
-        self.cflags = ["-mthumb", "-mfpu=vfpv4-d16", "-mno-unaligned-access", "-fno-vectorize", "-fno-slp-vectorize",
+        self.cflags = ["-mthumb", "-mfpu=vfpv3-d16", "-mno-unaligned-access", "-fno-vectorize", "-fno-slp-vectorize",
                        "-Xclang", "-target-feature", "-Xclang", "+no-movt", "-O2", "-ffreestanding", "-fno-builtin",
                        "-fno-stack-protector", "-mno-stack-arg-probe", "-fshort-wchar", "-Wno-unused-function", "-Wno-macro-redefined",
                        "-I", self.inc, "-I", os.path.join(sdk, "include")]
@@ -152,10 +155,10 @@ class Ihu:
 
     def link(self, exe_name, objs, libnames):
         crt = []
-        for src in ("crt0.c", "ihulib.c", "entry.s"):
-            obj = os.path.join(self.lib, src.replace(".", "_") + ".o")
-            flags = [] if src.endswith(".s") else self.cflags
-            subprocess.check_call(self.cc + flags + ["-c", os.path.join(self.sdk, "crt", src), "-o", obj])
+        for path in [os.path.join(self.sdk, "crt", s) for s in ("crt0.c", "ihulib.c", "entry.s")] + [os.path.join(HERE, "divide.s")]:
+            obj = os.path.join(self.lib, os.path.basename(path).replace(".", "_") + ".o")
+            flags = [] if path.endswith(".s") else self.cflags
+            subprocess.check_call(self.cc + flags + ["-c", path, "-o", obj])
             crt.append(obj)
         exe = os.path.join(self.out, exe_name)
         libs = [l for n in libnames for l in self.libs[n]]
@@ -213,8 +216,35 @@ def pe_info(path):
     return types, imports, struct.unpack_from("<I", b, opt + 16)[0]
 
 
+def newer_than_a9(path):
+    """addresses of the instructions in a Thumb-2 program that a Cortex-A9 does not have: sdiv, udiv, vfma and its kin"""
+    b = open(path, "rb").read()
+    pe = struct.unpack_from("<I", b, 0x3C)[0]
+    nsec, optsz = struct.unpack_from("<H", b, pe + 6)[0], struct.unpack_from("<H", b, pe + 20)[0]
+    found = []
+    for i in range(nsec):
+        at = pe + 24 + optsz + 40 * i
+        vs, va, rs, ro = struct.unpack_from("<IIII", b, at + 8)
+        if not struct.unpack_from("<I", b, at + 36)[0] & 0x20000000:      # holds no code
+            continue
+        o, end = ro, ro + min(vs, rs) - 3
+        while o < end:
+            h, l = struct.unpack_from("<HH", b, o)
+            if h >> 11 < 0x1D:                                            # a 16-bit instruction
+                o += 2
+                continue
+            # registers 13 and 15 are not allowed in a division: that is data between the functions
+            divide = h & 0xFFD0 == 0xFB90 and l & 0xF0F0 == 0xF0F0 and not {h & 15, l >> 8 & 15, l & 15} & {13, 15}
+            fused = h & 0xFFB0 in (0xEEA0, 0xEE90) and l & 0x0E10 == 0x0A00
+            if divide or fused:
+                found.append(va + o - ro)
+            o += 4
+    return found
+
+
 def check(exe):
-    """what the unit's loader needs: only HIGHLOW relocations, no compiler helper imports, an ARM entry point"""
+    """what the unit's loader needs: only HIGHLOW relocations, no compiler helper imports, an ARM entry point.
+    And what the processor of an IHU 3.0 needs: no instruction that it does not have"""
     types, imports, entry = pe_info(exe)
     bad = sorted(t for t in types if t not in (0, 3))          # ABSOLUTE padding, HIGHLOW
     helpers = [n for v in imports.values() for n in v if n.startswith("__")]
@@ -222,4 +252,7 @@ def check(exe):
         print("  imports %-18s %3d" % (dll, len(names)))
     if bad or helpers or entry & 1:
         sys.exit("%s FAILED the IHU checks: relocation types %s, helper imports %s, entry %x" % (exe, bad, helpers, entry))
+    late = newer_than_a9(exe)
+    if late:
+        sys.exit("%s FAILED: the Cortex-A9 of an IHU 3.0 lacks the instructions at %s" % (exe, ", ".join("%x" % a for a in late[:8])))
     print("  ok %s (%d kB)" % (os.path.basename(exe), os.path.getsize(exe) // 1024))

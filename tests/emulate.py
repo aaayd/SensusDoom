@@ -3,6 +3,8 @@
 
   python tests/emulate.py [folder for pictures]      needs: pip install unicorn pillow
 
+On the processor of an IHU 3.0; with CPU=A15 in the environment on that of a 3.2.
+
 Windows CE, Qt, OpenGL ES and the HMI are stand-ins written here, so this shows that the program and the engine in it
 work, not that the unit accepts them. Time is made up: Sleep moves the clock."""
 import os
@@ -18,7 +20,8 @@ from unicorn.arm_const import *
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(HERE, "build", "pkg")
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "build", "emulate")
+CPU = os.environ.get("CPU", "A9")                        # A9: the processor of an IHU 3.0; A15: of a 3.2
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "build", "emulate-" + CPU)
 UNIT = os.path.join(OUT, "unit")
 APP = "\\HDD3\\Qt\\0x000000d0\\app\\"
 STUBS, HEAP, HEAP_SIZE, STACKS, BACK = 0x70000000, 0x20000000, 0x04000000, 0x60000000, 0x700FFF00
@@ -29,7 +32,7 @@ os.makedirs(os.path.join(UNIT, "HDD3", "Qt", "0x000000d0", "data"))
 shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000d0", "app"))
 
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
-uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
+uc.ctl_set_cpu_model({"A9": UC_CPU_ARM_CORTEX_A9, "A15": UC_CPU_ARM_CORTEX_A15}[CPU])
 uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20))
 uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
 u32 = lambda a: struct.unpack("<I", uc.mem_read(a, 4))[0]

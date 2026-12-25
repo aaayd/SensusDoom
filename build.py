@@ -90,7 +90,7 @@ def repo(wad):
     pkg, tool = package(wad), [sys.executable, os.path.join(HERE, "repo-tool.py")]
     if not os.path.isfile(os.path.join(HERE, "spappstore.json")):
         subprocess.check_call(tool + ["init", HERE, "--name", "Doom for Sensus"])
-    subprocess.check_call(tool + ["add", HERE, pkg, "--version", CONF["VersionName"], "--summary", SUMMARY, "--author", "id Software / doomgeneric"])
+    subprocess.check_call(tool + ["add", HERE, pkg, "--version", CONF["VersionName"], "--summary", SUMMARY, "--author", "id Software / doomgeneric", "--ihu", "3.0,3.2"])
     subprocess.check_call(tool + ["check", HERE])
 
 
