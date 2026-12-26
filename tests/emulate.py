@@ -203,7 +203,7 @@ def on_call(_uc, at, _size, _):
     elif n == "CreateFileW":
         path, w = real(wstr(arg(0))), arg(1) & 0x40000000
         how = arg(4)
-        try: r = handle(open(path, ("ab" if how == 4 else "wb") if w else "rb"))
+        try: r = handle(open(path, ("ab" if how == 4 else "r+b" if how == 3 else "wb") if w else "rb"))
         except OSError: r = 0xFFFFFFFF
     elif n == "ReadFile":
         d = files[arg(0)].read(arg(2)); uc.mem_write(arg(1), d); w32(arg(3), len(d)); r = 1
@@ -225,6 +225,12 @@ def on_call(_uc, at, _size, _):
     elif n == "CreateDirectoryW":
         try: os.mkdir(real(wstr(arg(0)))); r = 1
         except OSError: pass
+    elif n == "GetFileAttributesW":
+        path = real(wstr(arg(0))); r = 0x10 if os.path.isdir(path) else 0x80 if os.path.exists(path) else 0xFFFFFFFF
+    elif n == "GetSystemTime": uc.mem_write(arg(0), struct.pack("<8H", 2026, 12, 6, 26, 9, 5, 7, 0))
+    elif n == "CreateMutexW": r = handle(None)
+    elif n == "WaitForSingleObject": r = 0                 # only for mutexes, which a thread here never has to wait for
+    elif n == "ReleaseMutex": r = 1
     elif n == "FindFirstFileW": r = 0xFFFFFFFF
     elif n == "wsprintfW":
         f, k, out = wstr(arg(1)), 2, ""
@@ -413,6 +419,8 @@ try:
     key(FIRE); advance(300); shot("10-quit"); key(FIRE); advance(2500); shot("11-title")
     check("quit goes to the title", pictures["11-title"] == pictures["1-tile"])
     check("nothing has failed", not props.get("problem"))
+    own, shared = (open(os.path.join(UNIT, "HDD3", *p), newline="").read() for p in (("Qt", "0x000000d0", "data", "view.log"), ("homebrew", "logs", "Doom", "view.log")))
+    check("the log is in the folder all apps share too", shared.startswith("==== Doom view, 2026-12-26 09:05:07 UTC") and shared.split("\r\n", 1)[1] == own and "Doom" in own)
 except (UcError, KeyError) as e:
     fails.append(repr(e))
 for t, s in log:

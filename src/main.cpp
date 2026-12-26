@@ -5,6 +5,7 @@
  * (SPAppstore, view/main.cpp), which runs on a car. */
 #include "view.h"
 #include "args.h"
+#include "../ihu/applog.h"
 
 void operator delete(void *) noexcept {}                 /* nothing here is ever freed */
 void operator delete(void *, unsigned int) noexcept {}
@@ -98,6 +99,8 @@ extern "C" int ihu_main(void)
   wsprintfW(path, L"%sdata\\view.log", g_base);
   DeleteFileW(path);                                       /* one run each: it is on the stick by then */
   ihu_log_to_file(path);
+  applog_start(L"\\HDD3", L"Doom", L"view");             /* and to the folder all apps share */
+  ihu_log_also = applog_write;
   args_get(&args);
   ihu_log(L"[view] Doom " DOOM_VERSION L" starting in %s with %d arguments: %s", dir, args.argc - 1, ihu_cmdline ? ihu_cmdline : L"(none)");
   start_thread(log_thread, 0);

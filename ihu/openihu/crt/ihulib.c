@@ -2,6 +2,7 @@
 #include <ihu/ihu.h>
 
 static HANDLE g_logfile = INVALID_HANDLE_VALUE;
+void (*ihu_log_also)(const char *line, unsigned n);
 
 void ihu_log_to_file(LPCWSTR path)
 {
@@ -43,11 +44,12 @@ void ihu_log(LPCWSTR fmt, ...)
   __builtin_va_end(ap);
   buf[o++] = L'\r'; buf[o++] = L'\n'; buf[o] = 0;
   OutputDebugStringW(buf);
+  char a[520]; int i;
+  for (i = 0; i < o; i++) a[i] = buf[i] < 128 ? (char)buf[i] : '?';
   if (g_logfile != INVALID_HANDLE_VALUE) {
-    char a[520]; int i;
-    for (i = 0; i < o; i++) a[i] = buf[i] < 128 ? (char)buf[i] : '?';
     DWORD put; WriteFile(g_logfile, a, (DWORD)o, &put, 0); FlushFileBuffers(g_logfile);
   }
+  if (ihu_log_also) ihu_log_also(a, (unsigned)o);
 }
 
 void *ihu_alloc(size_t n) { return LocalAlloc(LMEM_ZEROINIT, n); }
